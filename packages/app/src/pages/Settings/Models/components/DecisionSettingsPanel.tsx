@@ -136,11 +136,14 @@ function normalizeSettings(raw: unknown): DecisionSettings {
             Boolean(item) && typeof item === "object",
         )
         .map((item) => ({
-          provider: asString(item.provider),
+          provider: asString(item.provider) as PresetId,
           endpoint: asString(item.endpoint),
           model: asString(item.model),
           api_key_set: Boolean(item.api_key_set),
         }))
+        // Drop entries whose provider is not a known preset, so a malformed
+        // payload can never render an unusable card.
+        .filter((svc) => PRESETS.includes(svc.provider))
     : [];
   return {
     ...(src as unknown as DecisionSettings),
