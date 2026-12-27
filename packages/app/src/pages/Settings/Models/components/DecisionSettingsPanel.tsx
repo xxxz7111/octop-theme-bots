@@ -116,6 +116,40 @@ function blankDraft(): ServiceDraft {
   };
 }
 
+const asString = (v: unknown, fallback = ""): string =>
+  typeof v === "string" ? v : fallback;
+
+/**
+ * `decisionApi` types are compile-time only, so a backend/proxy answering with
+ * `services: {}`, `endpoint: 123`, … would blow up on `.find` / `.includes`
+ * and take the settings modal down. Normalize once, here.
+ */
+function normalizeSettings(raw: unknown): DecisionSettings {
+  const src = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const services = Array.isArray(src.services)
+    ? (src.services as unknown[])
+        .filter(
+          (item): item is Record<string, unknown> =>
+            Boolean(item) && typeof item === "object",
+        )
+        .map((item) => ({
+          provider: asString(item.provider),
+          endpoint: asString(item.endpoint),
+          model: asString(item.model),
+          api_key_set: Boolean(item.api_key_set),
+        }))
+    : [];
+  return {
+    ...(src as unknown as DecisionSettings),
+    services,
+    endpoint: asString(src.endpoint),
+    model: asString(src.model),
+  };
+}
+
 function savedEndpointsFrom(
   settings: DecisionSettings,
 ): Record<PresetId, string> {
@@ -429,7 +463,8 @@ export function DecisionSettingsPanel({
   const tools = Form.useWatch("tools", form);
   const team = Form.useWatch("team", form);
 
-  const applySaved = (saved: DecisionSettings) => {
+  const applySaved = (rawSaved: unknown) => {
+    const saved = normalizeSettings(rawSaved);
     const next = inferPreset(saved);
     setPreset(next);
     setSavedProvider(next);
@@ -560,7 +595,18 @@ export function DecisionSettingsPanel({
           };
         }),
       });
-      applySaved(saved);
+      // The write already landed: a malformed response must not be reported as
+      // a failed save. Re-read the settings if the payload cannot be applied.
+      try {
+        applySaved(saved);
+      } catch (syncError) {
+        console.error("[decision] apply saved response failed", syncError);
+        try {
+          applySaved(await decisionApi.get());
+        } catch (reloadError) {
+          console.error("[decision] reload after save failed", reloadError);
+        }
+      }
       message.success(t("models.decisionSaved"));
       return true;
     } catch (error) {

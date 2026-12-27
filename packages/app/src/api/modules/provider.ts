@@ -25,10 +25,19 @@ export interface ModelTemplate {
 export const providerApi = {
   listProviders: () => request<ProviderInfo[]>("/models"),
 
-  listResolvedModels: (agentId?: string | null) =>
-    request<ResolvedModel[]>("/providers/resolved", {
+  /**
+   * Enabled chat models the caller may pick.
+   *
+   * ``request<T>`` is a compile-time cast only, so validate the shape at the
+   * boundary: a proxy / mock / older backend may answer `{}` or `null` and
+   * callers call `.find` / `.filter` on the result.
+   */
+  listResolvedModels: async (agentId?: string | null) => {
+    const data = await request<ResolvedModel[]>("/providers/resolved", {
       headers: bridgeAgentHeaders(agentId),
-    }),
+    });
+    return Array.isArray(data) ? data : [];
+  },
 
   getActiveModel: (agentId?: string | null) =>
     request<{ provider_name: string; model: string }>(

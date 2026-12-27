@@ -10,6 +10,21 @@ import {
 const DOCK_BTN_SIZE = 28;
 const DOCK_BTN_INSET = 8;
 
+/** Keep the previous object when nothing moved, so re-renders stay bounded. */
+function sameStyle(
+  a: CSSProperties | undefined,
+  b: CSSProperties | undefined,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.top === b.top &&
+    a.left === b.left &&
+    a.right === b.right &&
+    a.bottom === b.bottom
+  );
+}
+
 function findToolUiCard(root: HTMLElement): HTMLElement | null {
   return (
     root.querySelector<HTMLElement>("[data-octop-plugin-ui]") ??
@@ -34,18 +49,23 @@ export function useToolUiDockButtonStyle(
 
   const update = useCallback(() => {
     const root = wrapRef.current;
+    // ResizeObserver fires on every layout change; set a fresh object each time
+    // and the resulting render re-triggers the observer → "Maximum update
+    // depth exceeded". Bail out when the computed style is unchanged.
+    const commit = (next: CSSProperties | undefined) =>
+      setButtonStyle((prev) => (sameStyle(prev, next) ? prev : next));
     if (!root || !enabled) {
-      setButtonStyle(undefined);
+      commit(undefined);
       return;
     }
     const card = findToolUiCard(root);
     if (!card) {
-      setButtonStyle({ top: DOCK_BTN_INSET, right: DOCK_BTN_INSET });
+      commit({ top: DOCK_BTN_INSET, right: DOCK_BTN_INSET });
       return;
     }
     const rootRect = root.getBoundingClientRect();
     const cardRect = card.getBoundingClientRect();
-    setButtonStyle({
+    commit({
       top: Math.max(0, cardRect.top - rootRect.top) + DOCK_BTN_INSET,
       left:
         Math.max(0, cardRect.right - rootRect.left) -

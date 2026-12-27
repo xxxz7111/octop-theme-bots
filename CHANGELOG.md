@@ -4,6 +4,16 @@ All notable changes to this theme are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to Semantic Versioning.
 
+## [0.1.3] - 2026-12-27
+
+### Fixed
+
+- **Settings → 模型配置 → 决策模型 → 自定义 crashed the settings modal.** `AutoComplete` spread its `...rest` (which included the `<Input>` passed as `children` by the legacy antd idiom) onto a native `<input>`, so React 19 threw `input is a void element tag and must neither have children nor use dangerouslySetInnerHTML` (Minified React error #137 in production). The element is now consumed and only a safe subset of its props (`placeholder`, `spellCheck`, `autoComplete`, `aria-*`, …) is inherited; the JEV / Microsoft / 自定义 edit drawers open again.
+- A `/api/providers/resolved` response that is not an array (`{}`, `null` — e.g. from a proxy or a mock backend) no longer takes the whole app down. `listResolvedModels` validates `Array.isArray` and `availableModels` falls back to an empty list, instead of throwing `availableModels?.find is not a function` from `ChatInputActionsRow`.
+- The chat stage now carries its own compact error boundary, so an unhandled error inside the conversation keeps the rest of the shell (settings, console, sidebar) usable instead of replacing the entire app with the root fallback.
+- Decision settings tolerate malformed payloads: `services` that is not an array and non-string `endpoint` / `model` are normalized before use. A save that reached the backend is no longer reported as failed just because the response could not be applied (the panel re-reads the settings instead).
+- Removed two `Maximum update depth exceeded` render loops: `resetNavForAgentSwitch` / `markInitialNavDone` are now `useCallback`-stable (they were re-created every render, which re-ran the `registerChatStage` effect and set new shell state), and `useToolUiDockButtonStyle` skips the `ResizeObserver` state update when the computed position is unchanged.
+
 ## [0.1.2] - 2026-12-25
 
 ### Added
