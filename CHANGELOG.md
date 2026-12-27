@@ -4,7 +4,14 @@ All notable changes to this theme are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to Semantic Versioning.
 
-## [0.1.3] - 2026-12-27
+## [0.1.4] - 2026-12-27
+
+> Numbering note: upstream shipped its own `v0.1.3` on 2026-12-25 (form
+> validation, Tailwind `in-*` variants, sticky reasoning headers). This branch
+> was cut from `v0.1.2` before that landed, so the fixes below were briefly
+> released here as a local `0.1.3` and are now renumbered to `0.1.4` to avoid
+> colliding with the published tag. Only the `AutoComplete` fix is proposed
+> upstream — see [PR #1](https://github.com/ideshun/octop-theme-bots/pull/1).
 
 ### Fixed
 
