@@ -105,10 +105,10 @@ describe("<ProfileOverview />", () => {
 
     render(<ProfileOverview agentId="ZYWZTD" />);
 
-    await waitFor(() => {
-      expect(screen.getAllByText(/用户画像/).length).toBeGreaterThan(0);
-    });
-    expect(screen.getByText(/Octop 还在了解你/)).toBeInTheDocument();
+    // Wait for the loaded state, not for the header: the hero title renders
+    // while the sections are still loading (Skeletons), so waiting on it
+    // passes before the empty hints exist.
+    expect(await screen.findByText(/Octop 还在了解你/)).toBeInTheDocument();
   });
 
   it("caps a section at 6 rows and shows 查看全部 that calls onViewAll", async () => {
@@ -152,7 +152,13 @@ describe("<ProfileOverview />", () => {
       expect(api.statsCounts).toHaveBeenCalledTimes(1);
     });
 
-    const refreshBtn = screen.getByRole("button");
+    // statsCounts fires at the start of loadAll, so the waitFor above passes
+    // while the first load is still in flight and the button is disabled —
+    // clicking it then is a no-op. Wait for the button to become enabled.
+    const refreshBtn = screen.getByRole("button", { name: /刷新|Refresh/ });
+    await waitFor(() => {
+      expect(refreshBtn).toBeEnabled();
+    });
     fireEvent.click(refreshBtn);
 
     await waitFor(() => {

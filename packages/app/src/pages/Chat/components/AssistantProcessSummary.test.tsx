@@ -8,6 +8,7 @@ import {
 } from "../hooks/useCollapseThinking";
 import AssistantProcessSummary from "./AssistantProcessSummary";
 import ChatTitleBar from "./ChatTitleBar";
+import { expectCollapsed } from "../../../test/expectCollapsed";
 
 vi.mock("../../../components/Markdown/LazyMarkdown", () => ({
   default: ({ content }: { content: string }) => <div>{content}</div>,
@@ -72,7 +73,9 @@ describe("thinking display preference", () => {
     );
     expect(screen.getByText("Thinking content")).toBeInTheDocument();
     rerender(<AssistantProcessSummary split={split} isStreaming={false} />);
-    expect(screen.queryByText("Thinking content")).not.toBeInTheDocument();
+    // Upstream v0.1.3 passes keepMounted={hasOpened} to ReasoningContent, so a
+    // panel that has been opened once stays in the DOM (hidden) after collapse.
+    expectCollapsed(screen.queryByText("Thinking content"));
   });
 
   it("collapses by default while streaming in team chats", () => {
@@ -218,7 +221,9 @@ describe("thinking display preference", () => {
       screen.getByRole("menuitem", { name: /chat.collapseThinking/ }),
     );
     expect(localStorage.getItem(COLLAPSE_THINKING_SOLO_KEY)).toBe("true");
-    expect(screen.queryByText("Thinking content")).not.toBeInTheDocument();
+    // The panel was opened while streaming, so keepMounted keeps it in the
+    // DOM after the menu flips the preference — it is hidden, not absent.
+    expectCollapsed(screen.queryByText("Thinking content"));
     unmount();
     render(
       <>
@@ -226,7 +231,7 @@ describe("thinking display preference", () => {
         <AssistantProcessSummary split={thinkingSplit()} isStreaming />
       </>,
     );
-    expect(screen.queryByText("Thinking content")).not.toBeInTheDocument();
+    expectCollapsed(screen.queryByText("Thinking content"));
     fireEvent.click(screen.getByRole("button", { name: "更多" }));
     expect(
       await screen.findByRole("switch", { name: "chat.collapseThinking" }),
