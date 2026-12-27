@@ -10,7 +10,8 @@ adheres to Semantic Versioning.
 > validation, Tailwind `in-*` variants, sticky reasoning headers). This branch
 > was cut from `v0.1.2` before that landed, so the fixes below were briefly
 > released here as a local `0.1.3` and are now renumbered to `0.1.4` to avoid
-> colliding with the published tag. Only the `AutoComplete` fix is proposed
+> colliding with the published tag. Upstream `v0.1.3` is now merged in as well
+> (see the `[0.1.3]` entry below). Only the `AutoComplete` fix is proposed
 > upstream — see [PR #1](https://github.com/ideshun/octop-theme-bots/pull/1).
 
 ### Fixed
@@ -21,6 +22,27 @@ adheres to Semantic Versioning.
 - Decision settings tolerate malformed payloads: `services` that is not an array and non-string `endpoint` / `model` are normalized before use. A save that reached the backend is no longer reported as failed just because the response could not be applied (the panel re-reads the settings instead).
 - Removed two `Maximum update depth exceeded` render loops: `resetNavForAgentSwitch` / `markInitialNavDone` are now `useCallback`-stable (they were re-created every render, which re-ran the `registerChatStage` effect and set new shell state), and `useToolUiDockButtonStyle` skips the `ResizeObserver` state update when the computed position is unchanged.
 
+## [0.1.3] - 2026-12-25
+
+### Added
+
+- GitHub entry button (`https://github.com/TencentCloud/Octop`) at the end of the left-sidebar quick-action utility deck (`BotsSidebarFooter`), reusing `t("account.projectUrl", "GitHub")` with matching tooltip and hover styling.
+- Localized required validation messages (`providerTypeRequired`, `displayNameRequired`, `imageModelRequired`, `videoModelRequired`, `threeDModelRequired`) for media generation settings in `zh.json` and `en.json`.
+- Regression tests in `packages/app/src/ui/components/form.validation.test.tsx` covering `validateFields()` before blur, clearing a required `Select`, and `setFields()` error set/clear behavior.
+
+### Changed
+
+- Aligned the running `trace-title` shimmer text vertically with surrounding icons in `AssistantProcessSummary`, `reasoning.tsx`, and `GeneratingIndicator`, and tightened spacing above the generating indicator.
+- Made expanded reasoning headers and their expert avatars stick to the top of `.messageList` while scrolling (returning cleanly to the block header on collapse) and enabled lazy persistent mounting (`keepMounted={hasOpened}`) to avoid expensive remounts.
+- Moved `ToolContent` padding and top border into an inner `data-slot="ai-tool-content-inner"` container and shortened its collapse transition to `150ms ease-out` (with `[contain:layout_style]` on reasoning content) to avoid height jumps on collapse.
+- Split the shared `saving` boolean in `MediaGeneration` into per-action `savingAction` (`"routing"`, `"provider"`, `toggle:<id>`, `delete:<id>`) so saving a provider no longer spins the "Save routing" button or unrelated card switches.
+
+### Fixed
+
+- Fixed site-wide `Form` validation errors staying hidden after programmatic `validateFields()` or `setFields()` calls (`form.tsx` switched to `mode: "onChange"`, removed the `isTouched`/`isSubmitted` display gate, cleared errors on `errors: []`, added `getFieldState` fallback, and merged `onBlur` in `cloneChildWithProps`).
+- Fixed `aria-invalid` error styling and prop forwarding (`id`, `onBlur`, `onKeyDown`, `aria-invalid`, `aria-describedby`) across `Select`, `@octop/ui` `Input`, `Input` decorations, `InputNumber`, `DatePicker`/`RangePicker`, and `MediaGeneration` `ModelSelector` (including base-field-only validation for fetching models / credential tests and `scrollToField`).
+- Fixed stationary loading spinners by adding `animate-spin motion-reduce:animate-none` to `Button`'s `LoadingIcon` and to four `<Loader2>` indicators in `ChannelCard`, `ProfileOverview`, and `ProviderConfigModal`.
+- Replaced invalid Tailwind v4 `group-[]/` variants across 7 components (`AssistantTurnView`/`MessageBubble`, `ContextChip`/`skillChipIcon`, `MinimalAgentSessionNav`/`ExpertNavActions`, `SearchablePickerPanel`, `ConversationModePicker`, `SessionModeMenu`, `ChatInputActionsRow`) with native `in-data-[...]` and `in-[.chat-plus-flyout-panel]:`, removing the unintended `24px` bottom margin on assistant turn bubbles.
 ## [0.1.2] - 2026-12-25
 
 ### Added
