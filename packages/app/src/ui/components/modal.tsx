@@ -177,13 +177,16 @@ function ModalComponent({
           ...styles?.mask,
         }}
         className={cn(
-          "flex max-h-[calc(100vh-4rem)] w-full flex-col gap-4",
+          "flex max-h-[calc(100dvh-4rem)] w-full flex-col gap-4 max-md:w-[calc(100vw-24px)] max-md:max-h-[calc(100dvh-24px)]",
           rootClassName,
           className,
           classNames?.content,
         )}
         style={{
-          maxWidth: width,
+          maxWidth:
+            typeof width === "number"
+              ? `min(${width}px,calc(100vw-24px))`
+              : width,
           ...(zIndex !== undefined ? { zIndex } : undefined),
           ...style,
           ...styles?.content,

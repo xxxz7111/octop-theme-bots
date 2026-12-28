@@ -777,13 +777,13 @@ export default function CloudOverviewBoard({
           <div className={PANEL_HEAD_CLASS}>
             <div className="flex min-w-0 items-center gap-[7px]">
               <h2 className={PANEL_TITLE_CLASS}>需要关注的节点</h2>
-              <span className="rounded-[5px] bg-[#fdefef] px-1.5 py-0.5 text-xs font-semibold text-[#c64756]">
+              <span className="rounded-[5px] bg-destructive/12 px-1.5 py-0.5 text-xs font-semibold text-destructive-foreground">
                 {attention.length}
               </span>
             </div>
           </div>
           <div className="overflow-x-auto pb-[3px]">
-            <table className="w-full min-w-[560px] border-collapse text-left text-[13px] [&_td]:h-8 [&_td]:border-b [&_td]:border-b-[#f3f4f7] [&_td]:px-2.5 [&_td]:text-[#7c8696] [&_td:first-child]:pl-4 [&_th]:h-7 [&_th]:border-t [&_th]:border-b [&_th]:border-t-[#f2f3f5] [&_th]:border-b-[#f0f2f5] [&_th]:bg-[#fafbfc] [&_th]:px-2.5 [&_th]:text-xs [&_th]:font-normal [&_th]:text-[#a0a8b5] [&_th:first-child]:pl-4 [&_tr:last-child_td]:border-b-0">
+            <table className="w-full min-w-[560px] border-collapse text-left text-[13px] [&_td]:h-8 [&_td]:border-b [&_td]:border-b-border [&_td]:px-2.5 [&_td]:text-muted-foreground [&_td:first-child]:pl-4 [&_th]:h-7 [&_th]:border-t [&_th]:border-b [&_th]:border-t-border [&_th]:border-b-border [&_th]:bg-muted/50 [&_th]:px-2.5 [&_th]:text-xs [&_th]:font-normal [&_th]:text-muted-foreground [&_th:first-child]:pl-4 [&_tr:last-child_td]:border-b-0">
               <thead>
                 <tr>
                   <th>节点</th>
@@ -855,7 +855,7 @@ export default function CloudOverviewBoard({
         <section className={PANEL_CLASS}>
           <div className={PANEL_HEAD_CLASS}>
             <h2 className={PANEL_TITLE_CLASS}>监控事件</h2>
-            <span className="rounded-[5px] bg-[#f5f6f8] px-1.5 py-[3px] text-xs font-medium text-[#7a8290]">
+            <span className="rounded-[5px] bg-muted px-1.5 py-[3px] text-xs font-medium text-muted-foreground">
               最近采样
             </span>
           </div>

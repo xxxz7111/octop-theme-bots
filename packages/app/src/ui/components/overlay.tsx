@@ -212,7 +212,10 @@ export function Tooltip({
             ...(color ? { background: color } : undefined),
             ...overlayStyle,
           }}
-          className={cn("max-w-[320px] px-3 py-1.5", overlayClassName)}
+          className={cn(
+            "max-w-[min(320px,calc(100vw-16px))] px-3 py-1.5",
+            overlayClassName,
+          )}
         >
           <div style={overlayInnerStyle}>{title}</div>
         </ShadcnTooltipContent>
@@ -750,7 +753,7 @@ export function Dropdown({
             ref={surfaceRef}
             style={{ ...style, ...overlayStyle }}
             className={cn(
-              "rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in",
+              "max-h-[min(70dvh,calc(100dvh-16px))] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md outline-none animate-in",
               menu?.className,
               overlayClassName,
             )}
