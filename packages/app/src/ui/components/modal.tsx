@@ -185,7 +185,7 @@ function ModalComponent({
         style={{
           maxWidth:
             typeof width === "number"
-              ? `min(${width}px,calc(100vw-24px))`
+              ? `min(${width}px, calc(100vw - 24px))`
               : width,
           ...(zIndex !== undefined ? { zIndex } : undefined),
           ...style,

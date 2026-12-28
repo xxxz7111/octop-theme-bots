@@ -331,9 +331,6 @@ export default function SkillPackagesTab({
               className={SHRINK_CARD_CLASS}
               clickable
               onClick={() => void openDetail(pack)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => e.key === "Enter" && void openDetail(pack)}
             >
               <OctopCardHeader>
                 <OctopCardIcon

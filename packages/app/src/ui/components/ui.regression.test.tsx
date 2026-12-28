@@ -46,6 +46,26 @@ describe("Modal / Drawer regressions", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps Modal.confirm dialog inline maxWidth a valid CSS value", () => {
+    act(() => {
+      Modal.confirm({ title: "Delete?", content: "Are you sure?" });
+    });
+
+    const dialog = screen.getByRole("dialog");
+    const maxWidth = dialog.style.maxWidth;
+    expect(maxWidth).toBe("min(416px, calc(100vw - 24px))");
+    // CSS calc() requires whitespace around + / -. Without it browsers drop
+    // the whole maxWidth declaration and w-full stretches the dialog to 100vw.
+    expect(maxWidth).not.toMatch(/[a-zA-Z0-9%)}][+-][0-9.(]/);
+    expect(dialog.getAttribute("style")).toContain(
+      "max-width: min(416px, calc(100vw - 24px))",
+    );
+
+    act(() => {
+      Modal.destroyAll();
+    });
+  });
+
   it("honors destroyOnHidden and destroyOnClose", () => {
     const { rerender } = render(
       <Modal open destroyOnHidden>
