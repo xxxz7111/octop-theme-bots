@@ -249,6 +249,8 @@ const listeners = new Set<Listener>();
 let seed = 0;
 
 function publish() {
+  // closeEntry's deferred publish can fire after a test environment tears down.
+  if (typeof window === "undefined") return;
   listeners.forEach((listener) => listener());
 }
 
