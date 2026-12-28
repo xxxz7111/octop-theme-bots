@@ -10,26 +10,24 @@ import {
 const DOCK_BTN_SIZE = 28;
 const DOCK_BTN_INSET = 8;
 
-/** Keep the previous object when nothing moved, so re-renders stay bounded. */
-function sameStyle(
-  a: CSSProperties | undefined,
-  b: CSSProperties | undefined,
-): boolean {
-  if (a === b) return true;
-  if (!a || !b) return false;
-  return (
-    a.top === b.top &&
-    a.left === b.left &&
-    a.right === b.right &&
-    a.bottom === b.bottom
-  );
-}
-
 function findToolUiCard(root: HTMLElement): HTMLElement | null {
   return (
     root.querySelector<HTMLElement>("[data-octop-plugin-ui]") ??
     root.querySelector<HTMLElement>(".octop-builtin-ui-fallback") ??
     null
+  );
+}
+
+function sameDockButtonStyle(
+  prev: CSSProperties | undefined,
+  next: CSSProperties | undefined,
+): boolean {
+  if (prev === next) return true;
+  if (!prev || !next) return false;
+  return (
+    prev.top === next.top &&
+    prev.left === next.left &&
+    prev.right === next.right
   );
 }
 
@@ -49,29 +47,24 @@ export function useToolUiDockButtonStyle(
 
   const update = useCallback(() => {
     const root = wrapRef.current;
-    // ResizeObserver fires on every layout change; set a fresh object each time
-    // and the resulting render re-triggers the observer → "Maximum update
-    // depth exceeded". Bail out when the computed style is unchanged.
-    const commit = (next: CSSProperties | undefined) =>
-      setButtonStyle((prev) => (sameStyle(prev, next) ? prev : next));
-    if (!root || !enabled) {
-      commit(undefined);
-      return;
+    let next: CSSProperties | undefined;
+    if (root && enabled) {
+      const card = findToolUiCard(root);
+      if (!card) {
+        next = { top: DOCK_BTN_INSET, right: DOCK_BTN_INSET };
+      } else {
+        const rootRect = root.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        next = {
+          top: Math.max(0, cardRect.top - rootRect.top) + DOCK_BTN_INSET,
+          left:
+            Math.max(0, cardRect.right - rootRect.left) -
+            DOCK_BTN_SIZE -
+            DOCK_BTN_INSET,
+        };
+      }
     }
-    const card = findToolUiCard(root);
-    if (!card) {
-      commit({ top: DOCK_BTN_INSET, right: DOCK_BTN_INSET });
-      return;
-    }
-    const rootRect = root.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    commit({
-      top: Math.max(0, cardRect.top - rootRect.top) + DOCK_BTN_INSET,
-      left:
-        Math.max(0, cardRect.right - rootRect.left) -
-        DOCK_BTN_SIZE -
-        DOCK_BTN_INSET,
-    });
+    setButtonStyle((prev) => (sameDockButtonStyle(prev, next) ? prev : next));
   }, [enabled]);
 
   useLayoutEffect(() => {

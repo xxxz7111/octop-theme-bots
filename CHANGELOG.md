@@ -12,23 +12,27 @@ adheres to Semantic Versioning.
 - **Mermaid diagrams rendered with `securityLevel: "loose"`** (markdown XSS: raw HTML inside labels, e.g. `<img onerror>`), while the returned SVG is injected with `dangerouslySetInnerHTML`. Now `strict` + `htmlLabels: false`; test covers flowchart/sequence rendering and payload stripping.
 - **Clickable `OctopCard`s were not keyboard accessible.** `clickable` now defaults to `role="button"`, `tabIndex=0` and Enter/Space activation (Space `preventDefault`s), with caller-supplied `role`/`tabIndex`/`onKeyDown` taking precedence and nested controls not double-activating. Removed 7 Enter-only custom handlers from callers.
 
-## [0.1.4] - 2026-12-27
+## [0.1.4] - 2026-12-28
 
-> Numbering note: upstream shipped its own `v0.1.3` on 2026-12-25 (form
-> validation, Tailwind `in-*` variants, sticky reasoning headers). This branch
-> was cut from `v0.1.2` before that landed, so the fixes below were briefly
-> released here as a local `0.1.3` and are now renumbered to `0.1.4` to avoid
-> colliding with the published tag. Upstream `v0.1.3` is now merged in as well
-> (see the `[0.1.3]` entry below). Only the `AutoComplete` fix is proposed
-> upstream — see [PR #1](https://github.com/ideshun/octop-theme-bots/pull/1).
+### Added
+
+- Support for `openai-compatible` media generation providers (`mediaGeneration.ts`, `PROVIDER_LOGOS`, `MediaGeneration/index.tsx`, `zh.json`/`en.json`), including optional API keys, `http://` self-hosted endpoints, persisted candidate model lists (`image_models`/`video_models`/`three_d_models`), and inline provider test status with elapsed time inside the configuration modal.
+- Dedicated `BotsChatStageContext` (`useBotsChatStage()`) split out of `BotsWorkspaceContext` so live chat stage updates no longer re-render `ChatPage` or shell-only controls.
+- Compact `GlobalErrorBoundary` isolation around `BotsChatStage` and `BotsInspectorSlot` so a single-pane render error cannot take down the rest of the workspace or `SettingsConsoleModal`.
+- Regression tests in `controls.autocomplete.test.tsx`, `DecisionSettingsPanel.test.tsx`, `provider.test.ts`, `select.search.test.tsx`, and `index.providerDraft.test.ts`.
+
+### Changed
+
+- Stabilized `useChatNavigation` (`resetNavForAgentSwitch` / `markInitialNavDone` wrapped in `useCallback`) and `Chat/index.tsx` (`EMPTY_TODO_ITEMS`) to eliminate redundant `registerChatStage` updates.
+- Skipped no-op `setButtonStyle` state updates in `useToolUiDockButtonStyle` when `ResizeObserver` reports unchanged coordinates.
 
 ### Fixed
 
-- **Settings → 模型配置 → 决策模型 → 自定义 crashed the settings modal.** `AutoComplete` spread its `...rest` (which included the `<Input>` passed as `children` by the legacy antd idiom) onto a native `<input>`, so React 19 threw `input is a void element tag and must neither have children nor use dangerouslySetInnerHTML` (Minified React error #137 in production). The element is now consumed and only a safe subset of its props (`placeholder`, `spellCheck`, `autoComplete`, `aria-*`, …) is inherited; the JEV / Microsoft / 自定义 edit drawers open again.
-- A `/api/providers/resolved` response that is not an array (`{}`, `null` — e.g. from a proxy or a mock backend) no longer takes the whole app down. `listResolvedModels` validates `Array.isArray` and `availableModels` falls back to an empty list, instead of throwing `availableModels?.find is not a function` from `ChatInputActionsRow`.
-- The chat stage now carries its own compact error boundary, so an unhandled error inside the conversation keeps the rest of the shell (settings, console, sidebar) usable instead of replacing the entire app with the root fallback.
-- Decision settings tolerate malformed payloads: `services` that is not an array and non-string `endpoint` / `model` are normalized before use. A save that reached the backend is no longer reported as failed just because the response could not be applied (the panel re-reads the settings instead).
-- Removed two `Maximum update depth exceeded` render loops: `resetNavForAgentSwitch` / `markInitialNavDone` are now `useCallback`-stable (they were re-created every render, which re-ran the `registerChatStage` effect and set new shell state), and `useToolUiDockButtonStyle` skips the `ResizeObserver` state update when the computed position is unchanged.
+- Fixed React 19 void-element crash (`input is a void element tag`) when opening Decision Model edit drawers (`JEV`, `Microsoft`, `Custom`): `AutoComplete` now filters all non-DOM props, clones custom child inputs (`<Input />`) cleanly via `cloneElement` to preserve their full props and handlers, adds `aria-invalid`/`status` error borders and `Escape` dismissal, and guards `TimePicker` against `children` forwarding.
+- Fixed single-select `Select showSearch` interaction (`select.tsx`): hides the underlying label span while searching, displays the selected option as placeholder, stops leaking non-matching selected values into filtered results, and prevents clicking inside the active search input from closing the dropdown.
+- Hardened `providerApi.listResolvedModels`, `bridgeApi.listResolvedModels`, and `useChatComposerResources` against malformed non-array `/api/providers/resolved` payloads by rejecting invalid responses (preventing both runtime crashes and accidental clearing of saved thread model overrides).
+- Added strict payload normalization (`isPresetId` + `normalizeDecisionSettings`) and separated server save from local state hydration in `DecisionSettingsPanel` so malformed responses neither crash the page nor misreport a successful save as failed.
+- Updated `AssistantProcessSummary.test.tsx` for `keepMounted={hasOpened}` (`not.toBeVisible()` + `aria-expanded="false"`) and fixed async race conditions in `Overview.test.tsx` and `ProfileOverview.test.tsx`.
 
 ## [0.1.3] - 2026-12-25
 

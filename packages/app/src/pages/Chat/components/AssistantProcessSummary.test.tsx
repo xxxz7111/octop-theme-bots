@@ -8,7 +8,6 @@ import {
 } from "../hooks/useCollapseThinking";
 import AssistantProcessSummary from "./AssistantProcessSummary";
 import ChatTitleBar from "./ChatTitleBar";
-import { expectCollapsed } from "../../../test/expectCollapsed";
 
 vi.mock("../../../components/Markdown/LazyMarkdown", () => ({
   default: ({ content }: { content: string }) => <div>{content}</div>,
@@ -71,11 +70,14 @@ describe("thinking display preference", () => {
     const { rerender } = render(
       <AssistantProcessSummary split={split} isStreaming />,
     );
-    expect(screen.getByText("Thinking content")).toBeInTheDocument();
+    expect(screen.getByText("Thinking content")).toBeVisible();
     rerender(<AssistantProcessSummary split={split} isStreaming={false} />);
-    // Upstream v0.1.3 passes keepMounted={hasOpened} to ReasoningContent, so a
-    // panel that has been opened once stays in the DOM (hidden) after collapse.
-    expectCollapsed(screen.queryByText("Thinking content"));
+    expect(screen.getByRole("button")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    // keepMounted preserves the opened panel in DOM while Base UI hides it
+    expect(screen.getByText("Thinking content")).not.toBeVisible();
   });
 
   it("collapses by default while streaming in team chats", () => {
@@ -221,9 +223,7 @@ describe("thinking display preference", () => {
       screen.getByRole("menuitem", { name: /chat.collapseThinking/ }),
     );
     expect(localStorage.getItem(COLLAPSE_THINKING_SOLO_KEY)).toBe("true");
-    // The panel was opened while streaming, so keepMounted keeps it in the
-    // DOM after the menu flips the preference — it is hidden, not absent.
-    expectCollapsed(screen.queryByText("Thinking content"));
+    expect(screen.getByText("Thinking content")).not.toBeVisible();
     unmount();
     render(
       <>
@@ -231,7 +231,8 @@ describe("thinking display preference", () => {
         <AssistantProcessSummary split={thinkingSplit()} isStreaming />
       </>,
     );
-    expectCollapsed(screen.queryByText("Thinking content"));
+    // Fresh mount while collapsed stays lazily unmounted
+    expect(screen.queryByText("Thinking content")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "更多" }));
     expect(
       await screen.findByRole("switch", { name: "chat.collapseThinking" }),

@@ -166,15 +166,11 @@ export function useChatComposerResources(
   } | null>(null);
   const modelsReady =
     modelCatalog !== null && modelCatalog.agentId === resolvedAgentId;
-  // Guard the shape here, not at every consumer: a proxy / mock / older
-  // backend may answer `/providers/resolved` with `{}` or `null`, and
-  // `availableModels.find(...)` downstream would then throw and blow up the
-  // whole app through the root error boundary.
   const availableModels =
-    modelCatalog && modelCatalog.agentId === resolvedAgentId
-      ? Array.isArray(modelCatalog.models)
-        ? modelCatalog.models
-        : EMPTY_MODELS
+    modelCatalog &&
+    modelCatalog.agentId === resolvedAgentId &&
+    Array.isArray(modelCatalog.models)
+      ? modelCatalog.models
       : EMPTY_MODELS;
   const [activeModelRef, setActiveModelRef] = useState<string | null>(null);
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
@@ -623,7 +619,7 @@ export function useChatComposerResources(
       void providerApi
         .listResolvedModels(resolvedAgentId)
         .then((data) => {
-          if (!cancelled && request === latestRequest) {
+          if (!cancelled && request === latestRequest && Array.isArray(data)) {
             setModelCatalog({ agentId: resolvedAgentId, models: data });
           }
         })

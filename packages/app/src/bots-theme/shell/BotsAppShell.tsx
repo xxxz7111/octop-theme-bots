@@ -423,14 +423,12 @@ export default function BotsAppShell() {
       isPrimaryBot,
       allBotsCollapsed,
       toggleCollapseAllBots,
-      chatStage,
       chatStageRef,
       registerChatStage,
     }),
     [
       activeInspectorPanel,
       allBotsCollapsed,
-      chatStage,
       closeSettingsModal,
       commandPaletteOpen,
       inspectorOpen,
@@ -473,7 +471,7 @@ export default function BotsAppShell() {
   return (
     <ServiceRestartProvider>
       <BackupOperationProvider>
-        <BotsWorkspaceProvider value={contextValue}>
+        <BotsWorkspaceProvider value={contextValue} chatStage={chatStage}>
           <ComposerBridgeProvider>
             <TooltipProvider delay={250}>
               <div

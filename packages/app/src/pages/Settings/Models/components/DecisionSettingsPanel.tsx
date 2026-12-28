@@ -26,6 +26,7 @@ import {
 import {
   decisionApi,
   type DecisionProvider,
+  type DecisionServiceConfig,
   type DecisionSettings,
   type LayaStatus,
 } from "../../../../api/modules/decision";
@@ -81,16 +82,61 @@ const PRESETS: PresetId[] = ["jev", "microsoft", "laya", "custom"];
 const JEV_MODELS = [JEV_MODEL, "~typesafe/jev-latest"];
 const MICROSOFT_MODELS = [MICROSOFT_MODEL];
 
-function inferPreset(settings: DecisionSettings): PresetId {
-  if (
-    settings.provider === "custom" ||
-    settings.provider === "microsoft" ||
-    settings.provider === "laya" ||
-    settings.provider === "jev"
-  ) {
-    return settings.provider;
+function isPresetId(value: unknown): value is PresetId {
+  return (
+    value === "jev" ||
+    value === "microsoft" ||
+    value === "laya" ||
+    value === "custom"
+  );
+}
+
+function normalizeDecisionSettings(raw: unknown): DecisionSettings | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
   }
-  return "jev";
+  const record = raw as Record<string, unknown>;
+  const provider: PresetId = isPresetId(record.provider)
+    ? record.provider
+    : "jev";
+  const services: DecisionServiceConfig[] = Array.isArray(record.services)
+    ? record.services.flatMap((entry): DecisionServiceConfig[] => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+          return [];
+        }
+        const item = entry as Record<string, unknown>;
+        if (!isPresetId(item.provider)) return [];
+        return [
+          {
+            provider: item.provider,
+            endpoint: typeof item.endpoint === "string" ? item.endpoint : "",
+            model: typeof item.model === "string" ? item.model : "",
+            api_key_set: Boolean(item.api_key_set),
+          },
+        ];
+      })
+    : [];
+  const threshold = Number(record.threshold);
+  const toolMinCount = Number(record.tool_min_count);
+
+  return {
+    enabled: Boolean(record.enabled),
+    provider,
+    endpoint: typeof record.endpoint === "string" ? record.endpoint : "",
+    model: typeof record.model === "string" ? record.model : "",
+    services,
+    skills: typeof record.skills === "boolean" ? record.skills : true,
+    tools: typeof record.tools === "boolean" ? record.tools : false,
+    team: typeof record.team === "boolean" ? record.team : true,
+    threshold: Number.isFinite(threshold) ? threshold : 0.6,
+    tool_min_count: Number.isFinite(toolMinCount) ? toolMinCount : 8,
+    api_key_set: Boolean(record.api_key_set),
+    active: Boolean(record.active),
+  };
+}
+
+function inferPreset(settings: DecisionSettings): PresetId {
+  return isPresetId(settings.provider) ? settings.provider : "jev";
 }
 
 interface ServiceDraft {
@@ -113,43 +159,6 @@ function blankDraft(): ServiceDraft {
     filledSavedKey: false,
     sourceProviderId: null,
     edited: false,
-  };
-}
-
-const asString = (v: unknown, fallback = ""): string =>
-  typeof v === "string" ? v : fallback;
-
-/**
- * `decisionApi` types are compile-time only, so a backend/proxy answering with
- * `services: {}`, `endpoint: 123`, … would blow up on `.find` / `.includes`
- * and take the settings modal down. Normalize once, here.
- */
-function normalizeSettings(raw: unknown): DecisionSettings {
-  const src = (raw && typeof raw === "object" ? raw : {}) as Record<
-    string,
-    unknown
-  >;
-  const services = Array.isArray(src.services)
-    ? (src.services as unknown[])
-        .filter(
-          (item): item is Record<string, unknown> =>
-            Boolean(item) && typeof item === "object",
-        )
-        .map((item) => ({
-          provider: asString(item.provider) as PresetId,
-          endpoint: asString(item.endpoint),
-          model: asString(item.model),
-          api_key_set: Boolean(item.api_key_set),
-        }))
-        // Drop entries whose provider is not a known preset, so a malformed
-        // payload can never render an unusable card.
-        .filter((svc) => PRESETS.includes(svc.provider))
-    : [];
-  return {
-    ...(src as unknown as DecisionSettings),
-    services,
-    endpoint: asString(src.endpoint),
-    model: asString(src.model),
   };
 }
 
@@ -466,8 +475,7 @@ export function DecisionSettingsPanel({
   const tools = Form.useWatch("tools", form);
   const team = Form.useWatch("team", form);
 
-  const applySaved = (rawSaved: unknown) => {
-    const saved = normalizeSettings(rawSaved);
+  const applySaved = (saved: DecisionSettings) => {
     const next = inferPreset(saved);
     setPreset(next);
     setSavedProvider(next);
@@ -483,7 +491,8 @@ export function DecisionSettingsPanel({
       .get()
       .then((settings) => {
         if (cancelled) return;
-        applySaved(settings);
+        const normalized = normalizeDecisionSettings(settings);
+        if (normalized) applySaved(normalized);
       })
       .catch((error: unknown) => {
         if (!cancelled)
@@ -568,8 +577,9 @@ export function DecisionSettingsPanel({
       return false;
     }
     setSaving(true);
+    let saved: DecisionSettings;
     try {
-      const saved = await decisionApi.save({
+      saved = await decisionApi.save({
         enabled: Boolean(values.enabled),
         provider: selected.provider,
         endpoint: selected.endpoint,
@@ -598,26 +608,21 @@ export function DecisionSettingsPanel({
           };
         }),
       });
-      // The write already landed: a malformed response must not be reported as
-      // a failed save. Re-read the settings if the payload cannot be applied.
-      try {
-        applySaved(saved);
-      } catch (syncError) {
-        console.error("[decision] apply saved response failed", syncError);
-        try {
-          applySaved(await decisionApi.get());
-        } catch (reloadError) {
-          console.error("[decision] reload after save failed", reloadError);
-        }
-      }
-      message.success(t("models.decisionSaved"));
-      return true;
     } catch (error) {
       message.error(apiErrorMessage(error, t("common.saveFailed"), t));
       return false;
     } finally {
       setSaving(false);
     }
+
+    try {
+      const normalized = normalizeDecisionSettings(saved);
+      if (normalized) applySaved(normalized);
+    } catch {
+      // Save already succeeded on the server; do not misreport a local sync error as a save failure.
+    }
+    message.success(t("models.decisionSaved"));
+    return true;
   };
 
   const saveEditor = async () => {

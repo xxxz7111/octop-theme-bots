@@ -245,11 +245,6 @@ export function useChatNavigation({
     ensureThreadInList,
   ]);
 
-  // Stable identities matter: these are passed down through
-  // useChatSessionActions -> Chat/index callbacks, which feed effects (e.g.
-  // registerChatStage). Re-creating them every render re-ran those effects,
-  // which set new state, which re-rendered, which re-created them again —
-  // the "Maximum update depth exceeded" loop.
   const resetNavForAgentSwitch = useCallback(() => {
     initialNavDone.current = null;
     ensureThreadAttemptRef.current = null;

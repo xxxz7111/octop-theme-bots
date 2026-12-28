@@ -142,10 +142,10 @@ describe("<Overview />", () => {
       />,
     );
 
-    // Wait for the pipeline stages to render — the card title is present while
-    // firstLoading is still true and the stage buttons have not mounted yet.
-    await screen.findByRole("button", { name: /对话记忆/ });
-    fireEvent.click(screen.getByRole("button", { name: /对话记忆/ }));
+    const conversationsBtn = await screen.findByRole("button", {
+      name: /对话记忆/,
+    });
+    fireEvent.click(conversationsBtn);
     fireEvent.click(screen.getByRole("button", { name: /待处理/ }));
     fireEvent.click(screen.getByRole("button", { name: "设置" }));
     expect(onViewConversations).toHaveBeenCalledOnce();
@@ -172,11 +172,11 @@ describe("<Overview />", () => {
   it("refreshes all overview sources", async () => {
     stubOverview();
     render(<Overview agentId="ZYWZTD" />);
-    await waitFor(() => expect(api.statsCounts).toHaveBeenCalledOnce());
-    // statsCounts fires at the start of the load, so the refresh button is
-    // still disabled while the first fan-out is in flight.
     const refreshBtn = screen.getByRole("button", { name: "刷新" });
-    await waitFor(() => expect(refreshBtn).toBeEnabled());
+    await waitFor(() => {
+      expect(api.statsCounts).toHaveBeenCalledOnce();
+      expect(refreshBtn).toBeEnabled();
+    });
     fireEvent.click(refreshBtn);
     await waitFor(() => expect(api.statsCounts).toHaveBeenCalledTimes(2));
     expect(api.getExtractConfig).toHaveBeenCalledTimes(2);
