@@ -4,6 +4,18 @@ All notable changes to this theme are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to Semantic Versioning.
 
+## [0.1.6] - 2026-12-29
+
+### Changed
+
+- Merged upstream **v0.1.4** (`85ab85c`): `openai-compatible` media-generation providers (persisted image/video/3D model candidate lists, inline provider test with elapsed time), dedicated `BotsChatStageContext` split out of `BotsWorkspaceContext`, compact error-boundary isolation for `BotsChatStage` and `BotsInspectorSlot`, single-select `Select showSearch` fixes, `listResolvedModels` response validation, and hardened `DecisionSettingsPanel` payload normalization.
+
+### Fixed
+
+- Conflict resolution after merging v0.1.4: upstream's `AutoComplete` (`cloneElement` child handling + non-DOM prop filtering) supersedes the earlier `AUTOCOMPLETE_CHILD_PROPS` approach; the popup `stopPropagation` fixes on `ColorPicker`/`DatePicker`/`AutoComplete`/`Select`/`TreeSelect` were kept.
+- Upstream test updates for `keepMounted` reasoning panels and Memory page race conditions are used; the now-redundant local `expectCollapsed` helper and duplicate `AutoComplete.test.tsx` were removed.
+- Full test suite passes again: 420 files / 2431 tests, 0 failed.
+
 ## [0.1.5] - 2026-12-29
 
 ### Fixed
