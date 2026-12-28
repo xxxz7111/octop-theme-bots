@@ -4,6 +4,14 @@ All notable changes to this theme are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to Semantic Versioning.
 
+## [0.1.5] - 2026-12-29
+
+### Fixed
+
+- **Delete confirmation dialogs stretched to the full viewport width** on desktop (model settings, experts, conversation list). `Modal`'s inline `maxWidth` was built as `min(416px,calc(100vw-24px))`: an invalid `calc()` expression (no spaces around `-`), so browsers dropped the declaration and `w-full` won. Now `min(416px, calc(100vw - 24px))`, with a regression test asserting the emitted value is valid CSS.
+- **Mermaid diagrams rendered with `securityLevel: "loose"`** (markdown XSS: raw HTML inside labels, e.g. `<img onerror>`), while the returned SVG is injected with `dangerouslySetInnerHTML`. Now `strict` + `htmlLabels: false`; test covers flowchart/sequence rendering and payload stripping.
+- **Clickable `OctopCard`s were not keyboard accessible.** `clickable` now defaults to `role="button"`, `tabIndex=0` and Enter/Space activation (Space `preventDefault`s), with caller-supplied `role`/`tabIndex`/`onKeyDown` taking precedence and nested controls not double-activating. Removed 7 Enter-only custom handlers from callers.
+
 ## [0.1.4] - 2026-12-27
 
 > Numbering note: upstream shipped its own `v0.1.3` on 2026-12-25 (form
