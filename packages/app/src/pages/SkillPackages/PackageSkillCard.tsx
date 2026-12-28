@@ -24,7 +24,7 @@ interface PackageSkillCardProps {
   skill: SkillPackageSkill;
   canMutate: boolean;
   onClick: () => void;
-  onDelete?: () => void;
+  onDelete?: () => void | Promise<unknown>;
 }
 
 const DEFAULT_COLOR = "var(--primary)";

@@ -26,8 +26,13 @@ import {
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { useKeyboardOffset } from "../../hooks/useKeyboardOffset";
 import { useDashboardPushToast } from "../../hooks/useDashboardPushToast";
+import { useRailShortcuts } from "../../hooks/useRailShortcuts";
 import { beginPointerDragSession } from "../../hooks/usePointerDragSession";
+import { preferencesApi } from "../../api/modules/preferences";
 import DesktopWindowDragBand from "../../components/DesktopWindowDragBand";
+import OnboardingGuide from "../../components/OnboardingGuide";
+import { PwaAutoPrompt } from "../../components/PwaInstallPrompt";
+import { EXPAND_CHAT_RAIL_EVENT } from "../../pages/Chat/chatRailEvents";
 import type { Session } from "../../pages/Chat/hooks/useSessions";
 import { usePrimaryBot } from "../hooks/usePrimaryBot";
 import { useBotsAccordion } from "../hooks/useBotsAccordion";
@@ -128,6 +133,31 @@ export default function BotsAppShell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
+  // Console parity: ⇧⌘B / ⌘B and the mobile header's toggle-nav event
+  // collapse/expand the bots sidebar.
+  useRailShortcuts({
+    onToggleNav: () => setSidebarCollapsed((prev) => !prev),
+    onToggleHistory: () =>
+      window.dispatchEvent(new Event(EXPAND_CHAT_RAIL_EVENT)),
+  });
+  useEffect(() => {
+    const handler = () => setSidebarCollapsed((prev) => !prev);
+    window.addEventListener("octop:toggle-nav", handler);
+    return () => window.removeEventListener("octop:toggle-nav", handler);
+  }, []);
+
+  // First-visit onboarding guide, once per session, matching Console Sidebar.
+  useEffect(() => {
+    if (!user || onboardingChecked.current) return;
+    onboardingChecked.current = true;
+    void preferencesApi
+      .get()
+      .then((prefs) => {
+        if (!prefs.onboarding_completed) setOnboardingOpen(true);
+      })
+      .catch(() => undefined);
+  }, [user]);
+
   const [inspectorWidth, setInspectorWidthState] = useState(() =>
     readClampedWidth(INSPECTOR_WIDTH_KEY, 344, 320, 520),
   );
@@ -200,6 +230,8 @@ export default function BotsAppShell() {
 
   const [localSettingsTab, setLocalSettingsTab] =
     useState<LocalSettingsTab | null>(null);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const onboardingChecked = useRef(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [createBotKind, setCreateBotKind] =
     useState<BotCreateDrawerKind | null>(null);
@@ -515,6 +547,13 @@ export default function BotsAppShell() {
 
                 {/* Global ⌘K Command Palette */}
                 <BotsCommandPalette threadCache={threadCacheRef.current} />
+
+                {/* Console parity: first-visit guide + iOS PWA auto prompt */}
+                <OnboardingGuide
+                  open={onboardingOpen}
+                  onClose={() => setOnboardingOpen(false)}
+                />
+                <PwaAutoPrompt />
 
                 {/* Bot Create / Edit Drawers */}
                 <BotCreateDrawerHost

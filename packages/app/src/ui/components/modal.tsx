@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -106,32 +107,43 @@ function ModalComponent({
 }: ModalProps) {
   const isOpen = open ?? visible ?? false;
   const [busy, setBusy] = useState(false);
-  void destroyOnClose;
-  void destroyOnHidden;
+  const busyRef = useRef(false);
+  const destroyOnHide = destroyOnHidden ?? destroyOnClose;
 
   const handleOk = async () => {
-    const result = onOk?.();
-    if (result && typeof (result as Promise<unknown>).then === "function") {
-      setBusy(true);
-      try {
-        await result;
-      } finally {
-        setBusy(false);
-      }
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      await onOk?.();
+    } catch (error) {
+      console.error("Modal onOk failed:", error);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
   };
 
   const defaultFooter =
     footer === undefined ? (
       <>
-        <Button onClick={() => onCancel?.()} {...cancelButtonProps}>
+        <Button
+          {...cancelButtonProps}
+          onClick={(event) => {
+            cancelButtonProps?.onClick?.(event);
+            onCancel?.();
+          }}
+        >
           {cancelText}
         </Button>
         <Button
           type="primary"
           loading={confirmLoading || busy || loading}
-          onClick={() => void handleOk()}
           {...okButtonProps}
+          onClick={(event) => {
+            okButtonProps?.onClick?.(event);
+            void handleOk();
+          }}
         >
           {okText}
         </Button>
@@ -157,7 +169,7 @@ function ModalComponent({
       <DialogContent
         showClose={closable}
         showMask={mask}
-        keepMounted={forceRender}
+        keepMounted={forceRender || destroyOnHide === false}
         centered={centered}
         backdropClassName={cn(classNames?.mask)}
         backdropStyle={{
@@ -190,7 +202,7 @@ function ModalComponent({
           )}
           style={styles?.body}
         >
-          {children}
+          {destroyOnHide && !isOpen ? null : children}
         </div>
         {defaultFooter ? (
           <DialogFooter
@@ -326,7 +338,8 @@ function ConfirmHost() {
             try {
               await entry.onOk?.();
               closeEntry(entry.id);
-            } catch {
+            } catch (error) {
+              console.error("Modal.confirm onOk failed:", error);
               /* keep the dialog open when the action fails */
             }
           }}

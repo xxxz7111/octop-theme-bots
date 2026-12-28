@@ -181,6 +181,7 @@ export default function SkillPackagesTab({
   };
 
   const handleToggleMount = (pack: SkillPackage, enabled: boolean) => {
+    if (mountingId !== null) return;
     if (enabled && !packagesSupported) return;
     const next = enabled
       ? [...mountedIds, pack.id]
@@ -371,7 +372,9 @@ export default function SkillPackagesTab({
                   <Switch
                     size="small"
                     checked={mounted}
-                    disabled={!packagesSupported && !mounted}
+                    disabled={
+                      mountingId !== null || (!packagesSupported && !mounted)
+                    }
                     loading={mountingId === pack.id}
                     onChange={(checked) => handleToggleMount(pack, checked)}
                     aria-label={

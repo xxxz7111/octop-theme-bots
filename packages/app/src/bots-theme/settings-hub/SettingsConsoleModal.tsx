@@ -17,7 +17,9 @@ import {
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   ShieldCheck,
+  SlidersHorizontal,
   UserRound,
   X,
 } from "lucide-react";
@@ -26,12 +28,18 @@ import {
   resolveSelectedKey,
   routeConfigs,
 } from "../../routes";
-import { routeNeedsPermission } from "../../utils/permissions";
+import { routeNeedsPermission, userCan } from "../../utils/permissions";
+import { preferencesApi } from "../../api/modules/preferences";
 import {
   buildNavSections,
   navItemLabel,
   navSectionLabel,
 } from "../../layouts/sidebarNav";
+import {
+  sectionsFromLayout,
+  type SidebarNavLayout,
+} from "../../layouts/sidebarNavLayout";
+import SidebarNavCustomizer from "../../layouts/SidebarNavCustomizer";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { useServerCapabilities } from "../../hooks/useServerCapabilities";
 import { pluginsApi, type PluginAppItem } from "../../api/modules/plugins";
@@ -85,6 +93,22 @@ export default function SettingsConsoleModal() {
   const [maximized, setMaximized] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [savedLayout, setSavedLayout] = useState<SidebarNavLayout | null>(null);
+  const [customizerOpen, setCustomizerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    void preferencesApi
+      .get()
+      .then((prefs) => {
+        if (!cancelled) setSavedLayout(prefs.sidebar_nav ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
   const [pluginApps, setPluginApps] = useState<PluginAppItem[]>([]);
   const [extensionNavItems, setExtensionNavItems] = useState<
     ExtensionNavItem[]
@@ -190,27 +214,32 @@ export default function SettingsConsoleModal() {
     };
   }, [closeSettingsModal, settingsModalOpen]);
 
-  const navSections = useMemo(() => {
-    const raw = buildNavSections(user, {
-      mobileEnabled: capabilities.mobileEnabled,
+  const catalog = useMemo(
+    () =>
+      buildNavSections(user, {
+        mobileEnabled: capabilities.mobileEnabled,
+        extensionNavItems,
+        pluginApps,
+        locale: i18n.language,
+      }),
+    [
+      capabilities.mobileEnabled,
       extensionNavItems,
+      i18n.language,
       pluginApps,
-      locale: i18n.language,
-    });
+      user,
+    ],
+  );
+
+  const navSections = useMemo(() => {
     // Strip the "chat" entry since closing the modal returns directly to chat
-    return raw
+    return sectionsFromLayout(catalog, savedLayout)
       .map((sec) => ({
         ...sec,
         items: sec.items.filter((item) => item.key !== "chat"),
       }))
       .filter((sec) => sec.items.length > 0);
-  }, [
-    capabilities.mobileEnabled,
-    extensionNavItems,
-    i18n.language,
-    pluginApps,
-    user,
-  ]);
+  }, [catalog, savedLayout]);
 
   const selectedRouteKey = localSettingsTab
     ? localSettingsTab
@@ -363,6 +392,7 @@ export default function SettingsConsoleModal() {
                   <button
                     key={item.key}
                     type="button"
+                    data-nav-key={item.key}
                     onClick={() => {
                       setMobileNavOpen(false);
                       if (item.fullPage) {
@@ -387,6 +417,43 @@ export default function SettingsConsoleModal() {
           </div>
         );
       })}
+
+      <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-3">
+        <button
+          type="button"
+          onClick={() => {
+            setMobileNavOpen(false);
+            setCustomizerOpen(true);
+          }}
+          className="flex w-full cursor-pointer items-center gap-2 rounded-lg border-0 px-2.5 py-1.5 text-left text-[13px] text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+        >
+          <SlidersHorizontal
+            size={15}
+            strokeWidth={1.8}
+            className="shrink-0 opacity-80"
+          />
+          <span className="truncate">{t("nav.customize", "自定义导航")}</span>
+        </button>
+        {userCan(user, "update") ? (
+          <button
+            type="button"
+            onClick={() => {
+              setMobileNavOpen(false);
+              openSettingsRoute("/admin/advanced?tab=updates");
+            }}
+            className="flex w-full cursor-pointer items-center gap-2 rounded-lg border-0 px-2.5 py-1.5 text-left text-[13px] text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+          >
+            <RefreshCw
+              size={15}
+              strokeWidth={1.8}
+              className="shrink-0 opacity-80"
+            />
+            <span className="truncate">
+              {t("account.checkUpdates", "检查更新")}
+            </span>
+          </button>
+        ) : null}
+      </div>
     </nav>
   );
 
@@ -587,6 +654,13 @@ export default function SettingsConsoleModal() {
           </div>
         </div>
       </div>
+      <SidebarNavCustomizer
+        open={customizerOpen}
+        catalog={catalog}
+        layout={savedLayout}
+        onClose={() => setCustomizerOpen(false)}
+        onSaved={setSavedLayout}
+      />
     </div>
   );
 }

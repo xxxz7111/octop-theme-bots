@@ -10,6 +10,8 @@ import { applyUserLocale } from "../../utils/locale";
 import { isSsoPopupMessage, openSsoPopup } from "../../utils/ssoPopup";
 import { useCurrentUser, useSetCurrentUser } from "../../hooks/useCurrentUser";
 import { useUserRole } from "../../hooks/useUserRole";
+import { useLayoutMode } from "../../context/LayoutModeContext";
+import type { LayoutMode } from "../../layouts/layoutModeStorage";
 import ThemeSwitcher from "../../components/ThemeSwitcher";
 import { ProfileAvatarPicker } from "../../pages/Admin/Users/ProfileAvatar";
 import feishuIcon from "../../assets/channels/feishu.svg";
@@ -46,6 +48,7 @@ export default function AccountSettingsPane({
   const user = useCurrentUser();
   const setUser = useSetCurrentUser();
   const role = useUserRole();
+  const { layoutMode, setLayoutMode } = useLayoutMode();
   const [saving, setSaving] = useState(false);
   const [displayNameDraft, setDisplayNameDraft] = useState(
     () => user?.display_name || "",
@@ -161,6 +164,51 @@ export default function AccountSettingsPane({
           <Suspense fallback={<div className="h-10" aria-hidden />}>
             <PaletteSwitcher />
           </Suspense>
+        </section>
+
+        <section className="rounded-xl border border-border bg-card p-5">
+          <div className="mb-3">
+            <h3 className="m-0 text-sm font-semibold text-foreground">
+              {t("account.layoutMode", "布局模式")}
+            </h3>
+            <p className="mt-1 mb-0 text-xs text-muted-foreground">
+              {t("account.layoutModeHint", "选择经典双栏或精简单栏导航")}
+              {" · "}
+              {t(
+                "botsTheme.account.layoutModeHint",
+                "应用于控制台布局，不影响 Bots 三栏主题",
+              )}
+            </p>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label={t("account.layoutMode", "布局模式")}
+            className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/60 p-1"
+          >
+            {[
+              { label: t("account.layoutClassic"), value: "classic" },
+              { label: t("account.layoutMinimal"), value: "minimal" },
+            ].map((opt) => {
+              const active = layoutMode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setLayoutMode(opt.value as LayoutMode)}
+                  className={cn(
+                    "h-8 cursor-pointer rounded-md border-0 text-xs font-medium transition-colors",
+                    active
+                      ? "bg-background text-foreground shadow-xs"
+                      : "bg-transparent text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         <section className="rounded-xl border border-border bg-card p-5">
