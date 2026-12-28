@@ -370,7 +370,7 @@ export function Popconfirm({
       <span
         ref={anchorRef}
         className={cn("inline-flex max-w-full", className)}
-        onClick={() => {
+        onClickCapture={() => {
           if (disabled) return;
           setOpen(true);
         }}
