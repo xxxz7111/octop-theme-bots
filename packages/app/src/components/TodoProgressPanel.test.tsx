@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { TodoListItem } from "../utils/parseWriteTodos";
@@ -48,7 +48,7 @@ describe("TodoListView", () => {
     expect(screen.getByText("in_progress")).toBeInTheDocument();
   });
 
-  it("全部完成或取消时显示完成计数，无进行中动画", () => {
+  it("全部完成或取消时默认收起，点标题可展开", () => {
     const done: TodoListItem[] = [
       { id: "1", content: "收集需求", status: "completed" },
       { id: "2", content: "废弃步骤", status: "cancelled" },
@@ -56,8 +56,45 @@ describe("TodoListView", () => {
     const { container } = render(<TodoListView items={done} />);
 
     expect(screen.getByText("1/2 done")).toBeInTheDocument();
+    expect(container.querySelectorAll("li")).toHaveLength(0);
+    const toggle = screen.getByRole("button", { name: /expand/i });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(toggle);
     expect(container.querySelectorAll("li")).toHaveLength(2);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(container.querySelector(".animate-spin")).toBeNull();
     expect(screen.queryByText("in_progress")).not.toBeInTheDocument();
+  });
+
+  it("点击标题可收起/展开任务列表", () => {
+    const { container } = render(<TodoListView items={sampleItems} />);
+    expect(container.querySelectorAll("li")).toHaveLength(4);
+
+    const toggle = screen.getByRole("button", { name: /collapse/i });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(toggle);
+
+    expect(container.querySelectorAll("li")).toHaveLength(0);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("1/4 done")).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(container.querySelectorAll("li")).toHaveLength(4);
+  });
+
+  it("全部完成后重新出现进行中步骤时自动展开", () => {
+    const done: TodoListItem[] = [
+      { id: "1", content: "收集需求", status: "completed" },
+    ];
+    const { container, rerender } = render(<TodoListView items={done} />);
+    expect(container.querySelectorAll("li")).toHaveLength(0);
+
+    rerender(
+      <TodoListView
+        items={[...done, { id: "2", content: "新任务", status: "pending" }]}
+      />,
+    );
+    expect(container.querySelectorAll("li")).toHaveLength(2);
   });
 });

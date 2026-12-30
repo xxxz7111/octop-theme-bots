@@ -4,6 +4,12 @@ All notable changes to this theme are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to Semantic Versioning.
 
+## [0.1.7] - 2026-12-30
+
+### Added
+
+- The composer **task-progress list** (`TodoListView`) can now be collapsed: click the "任务进度 / Task progress" title to fold or expand it. The header always shows the `已完成 n/m` summary. When every step is completed/cancelled the list starts collapsed; new work or a live turn auto-expands it. Accessible toggle (`aria-expanded` / `aria-controls`).
+
 ## [0.1.6] - 2026-12-29
 
 ### Changed
